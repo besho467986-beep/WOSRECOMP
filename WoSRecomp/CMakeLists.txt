@@ -132,7 +132,11 @@ if(WIN32)
     endif()
 endif()
 
-if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+# The desktop harness was tuned for x86-64. Do not pass Sandy Bridge flags
+# to Android/ARM64: they select an x86 ISA and make an ARM build impossible.
+if(ANDROID OR CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+    target_compile_options(WoSRecomp PRIVATE -march=armv8-a)
+elseif(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     target_compile_options(WoSRecomp PRIVATE /clang:-march=sandybridge)
 else()
     target_compile_options(WoSRecomp PRIVATE -march=sandybridge)
