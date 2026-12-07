@@ -1,0 +1,59 @@
+name: WoS toolchain
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wos-toolchain-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang-18 lld-18 git python3 build-essential
+
+      - name: Build toolchain
+        env:
+          CC: clang-18
+          CXX: clang++-18
+          JOBS: 2
+        run: ./tools/build_tools.sh
+
+      - name: Verify binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x tools/XenonRecomp/build/XenonAnalyse/XenonAnalyse
+          test -x tools/XenonRecomp/build/XenonRecomp/XenonRecomp
+          test -x tools/XenosRecomp/build/XenosRecomp/XenosRecomp
+          test -x tools/xex_info/build/xex_info
+          test -x tools/extract-xiso/build/extract-xiso
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wos-toolchain-linux-x86_64
+          path: |
+            tools/XenonRecomp/build/XenonAnalyse/XenonAnalyse
+            tools/XenonRecomp/build/XenonRecomp/XenonRecomp
+            tools/XenosRecomp/build/XenosRecomp/XenosRecomp
+            tools/xex_info/build/xex_info
+            tools/extract-xiso/build/extract-xiso
+          if-no-files-found: error
+          retention-days: 14
