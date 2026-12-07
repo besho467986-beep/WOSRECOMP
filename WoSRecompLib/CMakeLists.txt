@@ -47,7 +47,10 @@ target_compile_features(WoSRecompLib PUBLIC cxx_std_20)
 #
 # clang-cl takes MSVC-style flags, so -march has to be passed through with
 # /clang: there; everything else takes it directly.
-if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+if(ANDROID OR CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+    # SIMDe maps the guest SIMD operations to the ARM64 implementation here.
+    target_compile_options(WoSRecompLib PRIVATE -march=armv8-a)
+elseif(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     target_compile_options(WoSRecompLib PRIVATE /clang:-march=sandybridge)
 else()
     target_compile_options(WoSRecompLib PRIVATE -march=sandybridge)
